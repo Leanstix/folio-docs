@@ -63,5 +63,5 @@ export function repository(db){
   async function list(w,u){
     return (await db.all("SELECT d.id,d.title,d.owner,d.revision,d.updated_at,CASE WHEN d.owner=? THEN 'owner' ELSE s.role END AS role FROM documents d LEFT JOIN shares s ON d.id=s.document_id AND s.user_id=? WHERE d.workspace=? AND (d.owner=? OR s.role IS NOT NULL) ORDER BY updated_at DESC",u,u,w,u)).map(d=>view(d));
   }
-  return {workspace,create,update,get:async(w,u,id)=>view(await access(w,u,id),true),list,share,shares,revoke};
+  return {workspace,hasWorkspace:async id=>Boolean(await db.get('SELECT id FROM workspaces WHERE id=?',id)),create,update,get:async(w,u,id)=>view(await access(w,u,id),true),list,share,shares,revoke};
 }
