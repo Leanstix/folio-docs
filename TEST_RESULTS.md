@@ -37,7 +37,7 @@ The revocation-race regression was added after that run and executed locally. Th
 
 ## Not verified
 
-Live Cloudflare deployment and remote D1 persistence: pending account provisioning. Local Playwright launch: blocked by missing Chromium binary; GitHub Actions supplied the browser and successfully ran the scenario.
+Local Playwright launch: blocked by missing Chromium binary; GitHub Actions supplied the browser and successfully ran the scenario.
 
 ## Expanded browser verification
 
@@ -45,4 +45,13 @@ GitHub Actions run **50218926542** passed both the Node and browser jobs, includ
 
 Browser log: PASS: browser creation, formatting, autosave, reload, sharing, editor, viewer, revocation, UTF-8 import, conflict recovery via save-as-copy
 
-Artifact 17192274491 contains actual browser screenshots of dashboard, editor, sharing and conflict recovery, plus server request logs. The screenshots were visually inspected. This is local hosted-runner evidence, not a live Cloudflare smoke test.
+Artifact 17192274491 contains actual browser screenshots of dashboard, editor, sharing and conflict recovery, plus server request logs. The screenshots were visually inspected. This is hosted-runner evidence, separate from the following live smoke test.
+
+## Live Cloudflare smoke test — December 18, 2026
+
+- URL: https://folio-docs.leanstixx.workers.dev
+- Worker version f54a3148: Ready, serving 100% of traffic when inspected. Subsequent deployment 098eb3fc reached Ready after pinning Wrangler.
+- GET /api/health returned `{"data":{"status":"ok"}}` with the D1 health query successful.
+- Created a document, edited its title and content, saw “All changes saved” and revision 3, reopened it following navigation, and confirmed persistence.
+- Shared the document with Alex as Viewer; switched identities, reopened it, and observed “View only” with formatting controls disabled.
+- This was an interactive live smoke test, not a load test or full remote automated suite.
