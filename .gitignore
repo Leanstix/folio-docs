@@ -4,3 +4,6 @@ data/
 .env
 coverage/
 .DS_Store
+
+screenshots/
+folio-server.log
