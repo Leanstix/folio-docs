@@ -8,7 +8,7 @@ Source: https://github.com/Leanstix/folio-docs (private; source archive supplied
 
 - Implemented: document dashboard, creation, rich-text editor, autosave, search, persistence, text upload, role-based sharing and switching among three demo users.
 - Verified locally: seven automated tests pass on Node 24.24.0; HTTP server smoke test passes; JavaScript syntax checks pass.
-- Configured: GitHub Actions and Cloudflare Workers/D1 deployment. GitHub Actions run 50218588231 passed Node and browser jobs.
+- Configured: GitHub Actions and Cloudflare Workers/D1 deployment. GitHub Actions runs 50218588231 and 50218926542 passed Node and browser jobs, including conflict recovery in the latter. Browser screenshots and request logs are included in Folio_Browser_Evidence.zip.
 - Pending: Cloudflare account provisioning and live smoke test; candidate review and video.
 - No live URL is claimed until verified.
 

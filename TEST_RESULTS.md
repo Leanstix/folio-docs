@@ -38,3 +38,11 @@ The revocation-race regression was added after that run and executed locally. Th
 ## Not verified
 
 Live Cloudflare deployment and remote D1 persistence: pending account provisioning. Local Playwright launch: blocked by missing Chromium binary; GitHub Actions supplied the browser and successfully ran the scenario.
+
+## Expanded browser verification
+
+GitHub Actions run **50218926542** passed both the Node and browser jobs, including the seventh regression test and a browser conflict recovery scenario. The scenario explicitly advances the document through a second API writer, then verifies the stale browser's draft stays intact and is saved as a new copy without overwriting the remote revision.
+
+Browser log: PASS: browser creation, formatting, autosave, reload, sharing, editor, viewer, revocation, UTF-8 import, conflict recovery via save-as-copy
+
+Artifact 17192274491 contains actual browser screenshots of dashboard, editor, sharing and conflict recovery, plus server request logs. The screenshots were visually inspected. This is local hosted-runner evidence, not a live Cloudflare smoke test.
