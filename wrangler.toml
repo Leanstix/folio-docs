@@ -11,6 +11,5 @@ run_worker_first = true
 [[d1_databases]]
 binding = "DB"
 database_name = "folio-docs"
-# Replace with the UUID returned by: npx wrangler d1 create folio-docs
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "373026f1-d47b-4bd7-9e26-16b1b12cc666"
 migrations_dir = "drizzle"
