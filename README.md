@@ -4,6 +4,8 @@ A lightweight, collaborative document workspace built for the Ajaia LLC AI-Nativ
 
 Folio supports document creation, title editing, structured rich text, debounced autosave, UTF-8 text import, document search, and owner/editor/viewer sharing among three simulated users. It uses **optimistic concurrency**, not simultaneous character-level collaboration.
 
+**Live assessment demo:** https://folio-docs.leanstixx.workers.dev
+
 ## Run locally
 
 Requirements: Node.js 24.x (tested on 24.24.0); no runtime npm dependencies.
@@ -31,7 +33,7 @@ Set `FOLIO_URL` for the browser smoke test against a deployment. Set `CHROMIUM_P
 
 ## Durable deployment (Cloudflare Workers + D1)
 
-The Worker reuses the repository and API modules; D1 persists data independently of Worker instances. Provision a free D1 database and a Workers subdomain in your Cloudflare account.
+The Worker reuses the repository and API modules; D1 persists data independently of Worker instances. The assessment instance is deployed on the free tier with its D1 schema applied. For a separate deployment, provision your own D1 database and Workers subdomain.
 
 ```sh
 npx wrangler login
@@ -41,7 +43,7 @@ npx wrangler d1 migrations apply folio-docs --remote
 npx wrangler deploy
 ```
 
-Check `/api/health` and execute the browser workflow with the returned URL. Configure Workers Builds to install dependencies and run the same migration and deployment commands only after initial provisioning. Do not commit API tokens. The placeholder D1 UUID must be replaced before deployment.
+Check `/api/health` and execute the browser workflow with the returned URL. The assessment repository is connected to Workers Builds with the command `npx wrangler deploy`; apply future database migrations separately before deploying schema-dependent changes. Do not commit API tokens. Replace the configured D1 UUID when deploying to a different Cloudflare account.
 
 Local HTTP cookies are not Secure by default; use HTTPS in deployed environments. The Worker automatically sets Secure for HTTPS. When hosting the Node server behind a TLS-terminating reverse proxy, preserve the original scheme/host in the application URL configuration (or use a signed trusted proxy configuration) before relying on Origin validation; use `SECURE_COOKIE=1`.
 
