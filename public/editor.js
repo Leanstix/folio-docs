@@ -64,10 +64,35 @@ export function attachEditor(elements,toolbar,onChange){
  function execute(command,value){
   if(active.contentEditable!=='true')return;
   const range=selection?.cloneRange();active.focus();if(range&&active.contains(range.startContainer)){const sel=getSelection();sel.removeAllRanges();sel.addRange(range);}
-  document.execCommand('styleWithCSS',false,['fontName','foreColor'].includes(command));
-  if(command==='fontSize'){
-   pendingSize=Number(value);document.execCommand('fontSize',false,'7');normalizeSize(active);
-  }else document.execCommand(command,false,value);
+  const current=getSelection();
+  const r=current.rangeCount?current.getRangeAt(0):null;
+  const textNodes=[];
+  if(r&&!r.collapsed){
+   const walk=document.createTreeWalker(active,NodeFilter.SHOW_TEXT);
+   while(walk.nextNode()){const n=walk.currentNode;if(r.intersectsNode(n)&&n.length)textNodes.push(n);}
+  }
+  const selectedStyle={fontName:'fontFamily',fontSize:'fontSize',foreColor:'color'}[command];
+  if(selectedStyle&&textNodes.length){
+   const spans=[];
+   for(const n of textNodes){
+    const start=n===r.startContainer?r.startOffset:0,end=n===r.endContainer?r.endOffset:n.length;
+    if(end<=start)continue;
+    if(end<n.length)n.splitText(end);
+    const target=start?n.splitText(start):n,span=document.createElement('span');
+    span.style[selectedStyle]=command==='fontSize'?value+'pt':value;
+    target.replaceWith(span);span.append(target);spans.push(span);
+   }
+   if(spans.length){const next=document.createRange();next.setStart(spans[0].firstChild,0);next.setEnd(spans.at(-1).firstChild,spans.at(-1).textContent.length);current.removeAllRanges();current.addRange(next);}
+  }else if(command.startsWith('justify')){
+   const align={justifyLeft:'left',justifyCenter:'center',justifyRight:'right',justifyFull:'justify'}[command];
+   const targets=new Set((textNodes.length?textNodes:[r?.startContainer]).map(n=>(n?.nodeType===1?n:n?.parentElement)?.closest('p,h1,h2,h3,li,blockquote,div')).filter(n=>n&&n!==active&&active.contains(n)));
+   if(targets.size)for(const block of targets)block.style.textAlign=align;
+   else document.execCommand(command,false);
+  }else{
+   document.execCommand('styleWithCSS',false,Boolean(selectedStyle));
+   if(command==='fontSize'){pendingSize=Number(value);document.execCommand('fontSize',false,'7');normalizeSize(active);}
+   else document.execCommand(command,false,value);
+  }
   const sel=getSelection();if(sel.rangeCount&&active.contains(sel.anchorNode)&&active.contains(sel.focusNode))selection=sel.getRangeAt(0).cloneRange();onChange();
  }
  toolbar.querySelectorAll('[data-command]').forEach(button=>{
