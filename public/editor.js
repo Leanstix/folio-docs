@@ -55,19 +55,20 @@ export function serializeContent(root){
 }
 export function attachEditor(elements,toolbar,onChange){
  let selection=null,active=elements[0],pendingSize=12;
- function remember(){const current=getSelection();if(!current.rangeCount)return;
+ function remember(){const current=getSelection();if(!current.rangeCount||toolbar.contains(document.activeElement))return;
   const area=elements.find(el=>el.contains(current.anchorNode)&&el.contains(current.focusNode));if(area){active=area;selection=current.getRangeAt(0).cloneRange();}
  }
  document.addEventListener('selectionchange',remember);
+ toolbar.addEventListener('pointerdown',remember,true);
  function normalizeSize(area){for(const el of area.querySelectorAll('font[size="7"],span[style*="xxx-large"]')){el.removeAttribute('size');el.style.fontSize=pendingSize+'pt';}}
  function execute(command,value){
   if(active.contentEditable!=='true')return;
-  active.focus();if(selection&&active.contains(selection.startContainer)){const sel=getSelection();sel.removeAllRanges();sel.addRange(selection);}
+  const range=selection?.cloneRange();active.focus();if(range&&active.contains(range.startContainer)){const sel=getSelection();sel.removeAllRanges();sel.addRange(range);}
   document.execCommand('styleWithCSS',false,['fontName','foreColor'].includes(command));
   if(command==='fontSize'){
    pendingSize=Number(value);document.execCommand('fontSize',false,'7');normalizeSize(active);
   }else document.execCommand(command,false,value);
-  remember();onChange();
+  const sel=getSelection();if(sel.rangeCount&&active.contains(sel.anchorNode)&&active.contains(sel.focusNode))selection=sel.getRangeAt(0).cloneRange();onChange();
  }
  toolbar.querySelectorAll('[data-command]').forEach(button=>{
   button.addEventListener('mousedown',e=>e.preventDefault());
@@ -78,6 +79,7 @@ export function attachEditor(elements,toolbar,onChange){
  }
  for(const el of elements){
   el.addEventListener('focus',()=>{active=el;});
+  el.addEventListener('keyup',remember);el.addEventListener('pointerup',remember);
   el.addEventListener('input',()=>{normalizeSize(el);onChange();});
   el.addEventListener('paste',e=>{e.preventDefault();if(el.contentEditable==='true')document.execCommand('insertText',false,e.clipboardData.getData('text/plain'));});
   el.addEventListener('drop',e=>e.preventDefault());
