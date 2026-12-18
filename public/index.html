@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f4f0"><title>Folio — Your document workspace</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script></head>
+<body>
+<div class="shell">
+<aside class="sidebar">
+ <a class="brand" href="/" aria-label="Folio home"><span class="logo">F</span><span>folio<span class="brand-dot">.</span></span></a>
+ <button class="primary new" id="newDoc">＋ New document</button>
+ <label class="nav-label">WORKSPACE</label>
+ <nav aria-label="Documents"><button class="nav active" data-view="all"><span>▤</span> All documents</button><button class="nav" data-view="owner"><span>▧</span> My documents</button><button class="nav" data-view="shared"><span>♧</span> Shared with me</button></nav>
+ <div class="nav-label">TOOLS</div><button class="nav" id="importBtn"><span>↑</span> Import text file</button><input type="file" id="upload" accept=".txt,text/plain" hidden>
+ <div class="sidebar-bottom"><div class="demo-note"><span class="dot"></span> Demo workspace<br><small>Switch accounts to test sharing.</small></div><label class="account-label" for="account">CURRENT ACCOUNT</label><select id="account" aria-label="Switch demo account"><option value="maya">Maya Chen</option><option value="alex">Alex Morgan</option><option value="sam">Sam Rivera</option></select></div>
+</aside>
+<main class="main">
+ <header class="topbar"><div id="breadcrumb">Workspace <span>/</span> Documents</div><div class="top-right"><span id="avatar" class="avatar">MC</span><span id="accountName">Maya Chen</span></div></header>
+ <div id="notice" role="status" aria-live="polite" hidden></div>
+ <section id="dashboard" class="dashboard">
+ <div class="dashboard-head"><div><p class="eyebrow">YOUR WORKSPACE</p><h1 id="viewTitle">All documents</h1><p class="muted" id="subtitle">Create, organize, and work together on your ideas.</p></div><button id="dashboardNew" class="primary">＋ New document</button></div>
+ <div class="list-header"><label class="search"><span>⌕</span><input id="search" type="search" placeholder="Search documents" aria-label="Search documents"></label><span id="docCount" class="muted"></span></div>
+ <div class="document-table"><div class="table-header"><span>Name</span><span>Access</span><span>Last modified</span><span></span></div><div id="documentList"><p class="empty">Loading your workspace…</p></div></div>
+ <p class="footnote">Your changes are saved automatically. Import supports UTF-8 .txt files up to 200 KB.</p>
+ </section>
+ <section id="editorView" hidden>
+ <div class="editor-head"><button id="back" class="quiet">← Documents</button><span id="saveStatus" role="status" aria-live="polite">Saved</span><button id="shareBtn" class="primary">Share</button></div>
+ <div id="recovery" class="recovery" hidden><span id="recoveryMessage"></span><button id="retrySave">Retry save</button><button id="copyDraft">Save as copy</button><button id="reloadDoc">Open latest</button></div>
+ <div class="toolbar" role="toolbar" aria-label="Text formatting">
+ <button data-command="undo" aria-label="Undo" title="Undo (Ctrl+Z)">↶</button><button data-command="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)">↷</button><i></i>
+ <select id="blockFormat" aria-label="Paragraph format"><option value="p">Normal text</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option><option value="blockquote">Quote</option></select><i></i>
+ <button data-command="bold" aria-label="Bold" title="Bold (Ctrl+B)"><b>B</b></button><button data-command="italic" aria-label="Italic" title="Italic (Ctrl+I)"><em>I</em></button><button data-command="underline" aria-label="Underline" title="Underline (Ctrl+U)"><u>U</u></button><i></i>
+ <button data-command="insertUnorderedList" aria-label="Bulleted list" title="Bulleted list">☷</button><button data-command="insertOrderedList" aria-label="Numbered list" title="Numbered list">1≡</button>
+ <span id="roleBadge" class="role-badge">Owner</span></div>
+ <div class="canvas"><article class="paper"><input id="title" aria-label="Document title" maxlength="120" placeholder="Untitled document"><div id="content" class="editor" role="textbox" aria-label="Document content" aria-multiline="true" contenteditable="true" spellcheck="true"></div></article></div>
+ <footer class="editor-footer"><span id="wordCount">0 words</span><span id="revision"></span></footer>
+ </section>
+</main>
+</div>
+<dialog id="shareDialog"><div class="modal-head"><div><h2>Share document</h2><p class="muted">Manage access for your demo teammates.</p></div><button id="closeShare" class="quiet" aria-label="Close sharing">✕</button></div>
+ <form id="shareForm"><label for="shareUser">Invite a teammate</label><div class="invite"><select id="shareUser" required></select><select id="shareRole" aria-label="Access role"><option value="viewer">Viewer</option><option value="editor">Editor</option></select><button class="primary" type="submit">Add</button></div></form><p id="shareError" role="alert"></p><h3>People with access</h3><div id="shareList"></div><p class="footnote">Only the owner can change access. Viewers cannot edit.</p></dialog>
+</body></html>
