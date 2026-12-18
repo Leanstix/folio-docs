@@ -40,3 +40,15 @@ test('schema rejects executable nodes and uploads validate limits and extension'
  assert.equal(textImport('notes.txt','One\r\nTwo').content.length,2);
  fails(()=>textImport('notes.pdf','no'),400);fails(()=>textImport('huge.txt','a'.repeat(200001)),413);
 });
+test('simultaneous saves allow exactly one revision winner; downgraded editor cannot write',async()=>{
+ const s=createStore(':memory:');try{
+ const w=await s.workspace(),d=await s.create(w,'maya','Race');
+ await s.share(w,'maya',d.id,'alex','editor');
+ const results=await Promise.allSettled(['maya','alex'].map(u=>s.update(w,u,d.id,{title:u,content:rich,revision:1})));
+ assert.equal(results.filter(x=>x.status==='fulfilled').length,1);
+ assert.equal(results.find(x=>x.status==='rejected').reason.status,409);
+ await s.share(w,'maya',d.id,'alex','viewer');
+ await assert.rejects(()=>s.update(w,'alex',d.id,{title:'unauthorized',content:rich,revision:2}),e=>e.status===403);
+ assert.equal((await s.get(w,'maya',d.id)).revision,2);
+ }finally{s.close();}
+});

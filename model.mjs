@@ -8,7 +8,7 @@ export class Problem extends Error {
   constructor(status, message){super(message);this.status=status;}
 }
 export function requireTitle(title){
-  if(typeof title !== 'string' || !title.trim() || title.trim().length > 120)
+  if(typeof title !== 'string' || !title.trim() || title.trim().length > 120 || /[\u0000-\u001f\u007f]/.test(title))
     throw new Problem(400,'Enter a document title between 1 and 120 characters.');
   return title.trim();
 }
@@ -42,7 +42,7 @@ export function validateContent(content){
 export function textImport(filename, text){
   if(typeof filename!=='string' || !/\.txt$/i.test(filename)) throw new Problem(400,'Only UTF-8 .txt files are supported.');
   if(typeof text!=='string' || text.includes('\u0000') || text.includes('\ufffd')) throw new Problem(400,'Choose a valid UTF-8 text file.');
-  if(Buffer.byteLength(text,'utf8')>200000) throw new Problem(413,'Text files must be 200 KB or smaller.');
-  const title=requireTitle(filename.split(/[\\/]/).at(-1).slice(0,-4).trim().slice(0,120)||'Imported document');
+  if(new TextEncoder().encode(text).byteLength>200000) throw new Problem(413,'Text files must be 200 KB or smaller.');
+  const title=requireTitle(filename.split(/[\\/]/).at(-1).slice(0,-4).replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,120)||'Imported document');
   return {title,content:validateContent(text.replace(/\r\n?/g,'\n').split('\n').map(line=>({type:'p',children:line?[{type:'text',text:line}]:[]})))};
 }

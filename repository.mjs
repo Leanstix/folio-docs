@@ -29,9 +29,16 @@ export function repository(db){
     if(doc.role==='viewer')throw new Problem(403,'You have view-only access.');
     if(!Number.isInteger(data.revision)||data.revision<1)throw new Problem(400,'A valid revision is required.');
     const title=requireTitle(data.title),content=JSON.stringify(validateContent(data.content));
-    const result=await db.run('UPDATE documents SET title=?,content=?,revision=revision+1,updated_at=? WHERE id=? AND revision=?',title,content,now(),id,data.revision);
-    if(!result.changes)throw new Problem(409,'Someone saved a newer version. Copy your changes before reopening.');
-    return view(await access(w,u,id),true);
+    const updated=await db.get(`UPDATE documents SET title=?,content=?,revision=revision+1,updated_at=?
+      WHERE id=? AND workspace=? AND revision=? AND (owner=? OR EXISTS
+      (SELECT 1 FROM shares WHERE document_id=documents.id AND user_id=? AND role='editor'))
+      RETURNING *`,title,content,now(),id,w,data.revision,u,u);
+    if(!updated){
+      const current=await access(w,u,id);
+      if(current.role==='viewer')throw new Problem(403,'You have view-only access.');
+      throw new Problem(409,'Someone saved a newer version. Your local changes are intact.');
+    }
+    return view({...updated,role:updated.owner===u?'owner':'editor'},true);
   }
   async function owner(w,u,id){
     const doc=await access(w,u,id);
@@ -54,7 +61,7 @@ export function repository(db){
     return shares(w,u,id);
   }
   async function list(w,u){
-    return (await db.all("SELECT d.*,CASE WHEN d.owner=? THEN 'owner' ELSE s.role END AS role FROM documents d LEFT JOIN shares s ON d.id=s.document_id AND s.user_id=? WHERE d.workspace=? AND (d.owner=? OR s.role IS NOT NULL) ORDER BY updated_at DESC",u,u,w,u)).map(d=>view(d));
+    return (await db.all("SELECT d.id,d.title,d.owner,d.revision,d.updated_at,CASE WHEN d.owner=? THEN 'owner' ELSE s.role END AS role FROM documents d LEFT JOIN shares s ON d.id=s.document_id AND s.user_id=? WHERE d.workspace=? AND (d.owner=? OR s.role IS NOT NULL) ORDER BY updated_at DESC",u,u,w,u)).map(d=>view(d));
   }
   return {workspace,create,update,get:async(w,u,id)=>view(await access(w,u,id),true),list,share,shares,revoke};
 }
