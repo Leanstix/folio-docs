@@ -1,13 +1,31 @@
 const blocks=new Set(['p','h1','h2','h3','ul','ol','li','blockquote']);
-const inline=new Set(['strong','em','u','br']);
+const inline=new Set(['strong','em','u','br','span']);
+const fonts=['Arial','Georgia','Times New Roman','Verdana','Courier New','Calibri'];
+const sizes=[8,9,10,11,12,14,16,18,20,24,28,32,36,48,60,72];
 export function renderContent(element,content){
  function render(n){
   if(n.type==='text')return document.createTextNode(n.text);
   const el=document.createElement(blocks.has(n.type)||inline.has(n.type)?n.type:'span');
+  const a=n.attrs||{};
+  if(fonts.includes(a.font))el.style.fontFamily=a.font;
+  if(sizes.includes(a.size))el.style.fontSize=a.size+'pt';
+  if(/^#[0-9a-f]{6}$/i.test(a.color))el.style.color=a.color;
+  if(['left','center','right','justify'].includes(a.align))el.style.textAlign=a.align;
   if(n.type!=='br')for(const child of n.children||[])el.append(render(child));
   return el;
  }
  element.replaceChildren(...content.map(render));
+}
+function attributes(n){
+ const a={},font=(n.style.fontFamily||n.getAttribute('face')||'').replace(/["']/g,'').split(',')[0].trim();
+ if(fonts.includes(font))a.font=font;
+ const s=n.style.fontSize;
+ if(s){const pt=parseFloat(s)*(s.endsWith('px')?.75:1);if(Number.isFinite(pt))a.size=sizes.reduce((a,b)=>Math.abs(b-pt)<Math.abs(a-pt)?b:a);}
+ const c=n.style.color||n.getAttribute('color')||'',rgb=c.match(/^rgb\(\s*(\d+),\s*(\d+),\s*(\d+)\s*\)$/);
+ if(rgb)a.color='#'+rgb.slice(1).map(x=>Number(x).toString(16).padStart(2,'0')).join('');
+ else if(/^#[0-9a-f]{6}$/i.test(c))a.color=c;
+ const align=n.style.textAlign||n.getAttribute('align');if(['left','center','right','justify'].includes(align))a.align=align;
+ return a;
 }
 export function serializeContent(root){
  function node(n){
@@ -16,14 +34,16 @@ export function serializeContent(root){
   let type=n.tagName.toLowerCase();const children=[...n.childNodes].flatMap(node);
   if(type==='br')return [{type:'br'}];
   if(type==='b')type='strong';if(type==='i')type='em';if(type==='div')type='p';
+  if(type==='font')type='span';
+  const attrs=attributes(n);if(!blocks.has(type))delete attrs.align;
+  let result=children;
   if(type==='span'){
-   let result=children;
    if(/bold|[6-9]00/.test(n.style.fontWeight))result=[{type:'strong',children:result}];
    if(n.style.fontStyle==='italic')result=[{type:'em',children:result}];
    if(n.style.textDecorationLine.includes('underline')||n.style.textDecoration.includes('underline'))result=[{type:'u',children:result}];
-   return result;
+   return Object.keys(attrs).length?[{type:'span',attrs,children:result}]:result;
   }
-  if(blocks.has(type)||inline.has(type))return [{type,children}];
+  if(blocks.has(type)||inline.has(type))return [{type,...(Object.keys(attrs).length?{attrs}:{}),children}];
   return children;
  }
  const output=[];let buffer=[];
@@ -33,23 +53,34 @@ export function serializeContent(root){
  }
  flush();return output.length?output:[{type:'p',children:[]}];
 }
-export function attachEditor(element,toolbar,onChange){
- let selection=null;
- function remember(){const current=getSelection();if(current.rangeCount&&element.contains(current.anchorNode)&&element.contains(current.focusNode))selection=current.getRangeAt(0).cloneRange();}
+export function attachEditor(elements,toolbar,onChange){
+ let selection=null,active=elements[0],pendingSize=12;
+ function remember(){const current=getSelection();if(!current.rangeCount)return;
+  const area=elements.find(el=>el.contains(current.anchorNode)&&el.contains(current.focusNode));if(area){active=area;selection=current.getRangeAt(0).cloneRange();}
+ }
  document.addEventListener('selectionchange',remember);
+ function normalizeSize(area){for(const el of area.querySelectorAll('font[size="7"],span[style*="xxx-large"]')){el.removeAttribute('size');el.style.fontSize=pendingSize+'pt';}}
  function execute(command,value){
-  if(element.contentEditable!=='true')return;
-  element.focus();if(selection&&element.contains(selection.startContainer)){const sel=getSelection();sel.removeAllRanges();sel.addRange(selection);}
-  document.execCommand('styleWithCSS',false,false);
-  document.execCommand(command,false,value);remember();onChange();
+  if(active.contentEditable!=='true')return;
+  active.focus();if(selection&&active.contains(selection.startContainer)){const sel=getSelection();sel.removeAllRanges();sel.addRange(selection);}
+  document.execCommand('styleWithCSS',false,['fontName','foreColor'].includes(command));
+  if(command==='fontSize'){
+   pendingSize=Number(value);document.execCommand('fontSize',false,'7');normalizeSize(active);
+  }else document.execCommand(command,false,value);
+  remember();onChange();
  }
  toolbar.querySelectorAll('[data-command]').forEach(button=>{
   button.addEventListener('mousedown',e=>e.preventDefault());
   button.addEventListener('click',()=>execute(button.dataset.command));
  });
- toolbar.querySelector('#blockFormat').addEventListener('change',e=>execute('formatBlock',e.target.value));
- element.addEventListener('input',onChange);
- element.addEventListener('paste',e=>{e.preventDefault();if(element.contentEditable==='true')document.execCommand('insertText',false,e.clipboardData.getData('text/plain'));});
- element.addEventListener('drop',e=>e.preventDefault());
- return {reset(){selection=null;}};
+ for(const [id,command] of [['blockFormat','formatBlock'],['fontName','fontName'],['fontSize','fontSize'],['fontColor','foreColor'],['alignment',null]]){
+  toolbar.querySelector('#'+id).addEventListener('change',e=>execute(command||e.target.value,e.target.value));
+ }
+ for(const el of elements){
+  el.addEventListener('focus',()=>{active=el;});
+  el.addEventListener('input',()=>{normalizeSize(el);onChange();});
+  el.addEventListener('paste',e=>{e.preventDefault();if(el.contentEditable==='true')document.execCommand('insertText',false,e.clipboardData.getData('text/plain'));});
+  el.addEventListener('drop',e=>e.preventDefault());
+ }
+ return {reset(){selection=null;active=elements[0];}};
 }

@@ -20,15 +20,18 @@
 <div class="document-table"><div class="table-header"><span>Name</span><span>Access</span><span>Last modified</span><span></span></div><div id="documentList"><p class="empty">Loading your workspace…</p></div></div>
 </section>
 <section id="editorView" hidden>
- <div class="editor-head"><button id="back" class="quiet">‹ &nbsp; Documents</button><span id="saveStatus" role="status" aria-live="polite">Saved</span><button id="shareBtn" class="primary">Share</button></div>
+ <div class="editor-head"><button id="back" class="quiet">‹ &nbsp; Documents</button><input id="title" aria-label="Document title" maxlength="120" placeholder="Untitled document" title="Document name (outside the paper)"><span id="saveStatus" role="status" aria-live="polite">Saved</span><div class="download-wrap"><button id="downloadBtn" aria-expanded="false">Download ▾</button><div id="downloadMenu" hidden><button id="downloadWord">Word (.docx)</button><button id="downloadText">Text (.txt)</button></div></div><button id="shareBtn" class="primary">Share</button></div>
  <div id="recovery" class="recovery" hidden><span id="recoveryMessage"></span><button id="retrySave">Retry save</button><button id="copyDraft">Save as copy</button><button id="reloadDoc">Open latest</button></div>
  <div class="toolbar" role="toolbar" aria-label="Text formatting">
  <button data-command="undo" aria-label="Undo" title="Undo (Ctrl+Z)">↶</button><button data-command="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)">↷</button><i></i>
  <select id="blockFormat" aria-label="Paragraph format"><option value="p">Normal text</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option><option value="blockquote">Quote</option></select><i></i>
+ <select id="fontName" aria-label="Font family"><option>Arial</option><option>Georgia</option><option>Times New Roman</option><option>Verdana</option><option>Courier New</option><option>Calibri</option></select>
+ <select id="fontSize" aria-label="Font size"><option>8</option><option>9</option><option>10</option><option>11</option><option selected>12</option><option>14</option><option>16</option><option>18</option><option>20</option><option>24</option><option>28</option><option>32</option><option>36</option><option>48</option><option>60</option><option>72</option></select><label class="color-control" title="Text color">A<input type="color" id="fontColor" aria-label="Text color" value="#152346"></label><i></i>
  <button data-command="bold" aria-label="Bold" title="Bold (Ctrl+B)"><b>B</b></button><button data-command="italic" aria-label="Italic" title="Italic (Ctrl+I)"><em>I</em></button><button data-command="underline" aria-label="Underline" title="Underline (Ctrl+U)"><u>U</u></button><i></i>
  <button data-command="insertUnorderedList" aria-label="Bulleted list" title="Bulleted list">☷</button><button data-command="insertOrderedList" aria-label="Numbered list" title="Numbered list">1≡</button>
- <span id="roleBadge" class="role-badge">Owner</span></div>
- <div class="canvas"><article class="paper"><input id="title" aria-label="Document title" maxlength="120" placeholder="Untitled document"><div id="content" class="editor" role="textbox" aria-label="Document content" aria-multiline="true" contenteditable="true" spellcheck="true"></div></article></div>
+ <i></i><select id="alignment" aria-label="Text alignment"><option value="justifyLeft">Left</option><option value="justifyCenter">Center</option><option value="justifyRight">Right</option><option value="justifyFull">Justify</option></select>
+ <button id="footerToggle" title="Edit document footer">Footer</button><span id="roleBadge" class="role-badge">Owner</span></div>
+ <div class="canvas"><article class="paper"><div id="content" class="editor" role="textbox" aria-label="Document content" aria-multiline="true" contenteditable="true" spellcheck="true"></div><div id="pageFooter" class="page-footer" role="textbox" aria-label="Document footer" aria-multiline="true" contenteditable="true" data-placeholder="Type footer here" hidden></div></article></div>
  <footer class="editor-footer"><span id="wordCount">0 words</span><span id="revision"></span></footer>
  </section>
 </main>

@@ -12,8 +12,10 @@ export function requireTitle(title){
     throw new Problem(400,'Enter a document title between 1 and 120 characters.');
   return title.trim();
 }
-const blocks = new Set(['p','h1','h2','h3','ul','ol','li','blockquote']);
-const inline = new Set(['strong','em','u','br']);
+const blocks = new Set(['p','h1','h2','h3','ul','ol','li','blockquote','footer']);
+const inline = new Set(['strong','em','u','br','span']);
+export const FONTS=['Arial','Georgia','Times New Roman','Verdana','Courier New','Calibri'];
+export const SIZES=[8,9,10,11,12,14,16,18,20,24,28,32,36,48,60,72];
 export function validateContent(content){
   if(!Array.isArray(content) || !content.length) throw new Problem(400,'Invalid document structure.');
   let nodes=0, chars=0;
@@ -28,15 +30,25 @@ export function validateContent(content){
     }
     const type=node.type;
     if(!blocks.has(type) && !inline.has(type)) throw new Problem(400,'Unsupported formatting.');
-    if(!parent && (!blocks.has(type)||type==='li') ||
+    if(type==='footer' && parent || !parent && (!blocks.has(type)||type==='li') ||
        ['ul','ol'].includes(parent) && type!=='li' ||
        type==='li' && !['ul','ol'].includes(parent) ||
-       ['p','h1','h2','h3','strong','em','u'].includes(parent) && blocks.has(type))
+       ['p','h1','h2','h3','strong','em','u','span'].includes(parent) && blocks.has(type))
       throw new Problem(400,'Invalid formatting nesting.');
     if(type==='br') return {type:'br'};
     if(!Array.isArray(node.children)) throw new Problem(400,'Invalid document structure.');
-    return {type, children:node.children.map(n=>visit(n,depth+1,type))};
+    const result={type, children:node.children.map(n=>visit(n,depth+1,type))};
+    const attrs=node.attrs;
+    if(attrs!==undefined){
+      if(!attrs||typeof attrs!=='object'||Array.isArray(attrs))throw new Problem(400,'Invalid formatting attributes.');
+      for(const [key,value] of Object.entries(attrs)){
+        if(!(key==='font'&&FONTS.includes(value)||key==='size'&&SIZES.includes(value)||key==='color'&&typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)||key==='align'&&blocks.has(type)&&['left','center','right','justify'].includes(value)))throw new Problem(400,'Unsupported formatting attribute.');
+      }
+      if(Object.keys(attrs).length)result.attrs=attrs;
+    }
+    return result;
   }
+  if(content.filter(n=>n?.type==='footer').length>1||content.some((n,i)=>n?.type==='footer'&&i!==content.length-1))throw new Problem(400,'Invalid footer placement.');
   return content.map(n=>visit(n,0,null));
 }
 export function textImport(filename, text){

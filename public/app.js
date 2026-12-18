@@ -1,3 +1,4 @@
+import {downloadDocument} from './export.js';
 import {renderContent,serializeContent,attachEditor} from './editor.js';
 const $=id=>document.getElementById(id),els={dashboard:$('dashboard'),editor:$('editorView'),content:$('content'),title:$('title'),status:$('saveStatus')};
 let account=sessionStorage.getItem('folio-user')||'maya',users=[],documents=[],view='all',doc=null,dirty=false,timer=null,saving=null,blocked=false,navBusy=false;
@@ -40,19 +41,22 @@ async function dashboard(){
 function wordCount(){const words=els.content.innerText.trim().split(/\s+/).filter(Boolean).length;$('wordCount').textContent=words+' word'+(words===1?'':'s');}
 function status(text){els.status.textContent=text;}
 function draftKey(){return doc?'folio-draft:'+account+':'+doc.id:'';}
-function snapshot(){return {title:els.title.value,content:serializeContent(els.content),revision:doc.revision};}
+function snapshot(){return {title:els.title.value,content:documentContent(),revision:doc.revision};}
 function persistDraft(){try{localStorage.setItem(draftKey(),JSON.stringify(snapshot()));}catch{}}
 function discardDraft(){try{localStorage.removeItem(draftKey());}catch{}}
-const editor=attachEditor(els.content,document.querySelector('.toolbar'),changed);
+const footer=$('pageFooter');
+function documentContent(){return [...serializeContent(els.content),...(!footer.hidden?[{type:'footer',children:serializeContent(footer)}]:[])];}
+function renderDocument(content){renderContent(els.content,content.filter(n=>n.type!=='footer'));const f=content.find(n=>n.type==='footer');footer.hidden=!f;renderContent(footer,f?.children||[]);}
+const editor=attachEditor([els.content,footer],document.querySelector('.toolbar'),changed);
 function showDoc(data){
  doc=data;dirty=false;blocked=false;clearTimeout(timer);display('recovery',false);
  display('dashboard',false);display('editorView',true);
- els.title.value=doc.title;renderContent(els.content,doc.content);editor.reset();const writable=doc.role!=='viewer';
- els.title.readOnly=!writable;els.content.contentEditable=String(writable);
- document.querySelectorAll('.toolbar button,.toolbar select').forEach(b=>b.disabled=!writable);
+ els.title.value=doc.title;renderDocument(doc.content);editor.reset();const writable=doc.role!=='viewer';
+ els.title.readOnly=!writable;els.content.contentEditable=footer.contentEditable=String(writable);
+ document.querySelectorAll('.toolbar button,.toolbar select,.toolbar input').forEach(b=>b.disabled=!writable);
  $('roleBadge').textContent=doc.role;display('shareBtn',doc.role==='owner');$('revision').textContent='Revision '+doc.revision;
  status(writable?'All changes saved':'View only');wordCount();
- if(writable){try{const cached=JSON.parse(localStorage.getItem(draftKey()));if(cached&&confirm('Restore your unsaved local draft?')){els.title.value=cached.title;renderContent(els.content,cached.content);dirty=true;persistDraft();if(cached.revision!==doc.revision){blocked=true;recovery('The server document changed since this draft. Save a copy or open the latest.',409);}else changed();}else if(cached)discardDraft();}catch{}}
+ if(writable){try{const cached=JSON.parse(localStorage.getItem(draftKey()));if(cached&&confirm('Restore your unsaved local draft?')){els.title.value=cached.title;renderDocument(cached.content);dirty=true;persistDraft();if(cached.revision!==doc.revision){blocked=true;recovery('The server document changed since this draft. Save a copy or open the latest.',409);}else changed();}else if(cached)discardDraft();}catch{}}
 }
 async function open(id){showDoc(await api('/documents/'+id));}
 function changed(){
@@ -78,7 +82,7 @@ async function navigate(action){
  if(navBusy)return;navBusy=true;notice('');
  try{if(doc&&(dirty||saving)&&!await save()){if(!confirm('Your unsaved draft is preserved locally. Leave this document?'))return;}await action();}catch(e){notice(e.message||'Unable to complete the request.');}finally{navBusy=false;}
 }
-async function newDocument(){const created=await api('/documents',{method:'POST',body:{title:'Untitled document'}});showDoc(created);els.title.focus();els.title.select();}
+async function newDocument(){const created=await api('/documents',{method:'POST',body:{title:'Untitled document'}});showDoc(created);els.content.focus();}
 $('newDoc').onclick=()=>navigate(newDocument);
 $('back').onclick=()=>navigate(dashboard);
 $('title').addEventListener('input',changed);
@@ -174,3 +178,7 @@ function landscape(){
  ctx.fillRect(0,0,w,h);
 }
 new ResizeObserver(landscape).observe($('landscape'));
+
+$('footerToggle').onclick=()=>{if(!doc||doc.role==='viewer')return;footer.hidden=false;footer.focus();changed();};
+$('downloadBtn').onclick=()=>{const menu=$('downloadMenu');menu.hidden=!menu.hidden;$('downloadBtn').setAttribute('aria-expanded',String(!menu.hidden));};
+for(const [id,format] of [['downloadWord','docx'],['downloadText','txt']])$(id).onclick=()=>{if(doc)downloadDocument(els.title.value,documentContent(),format);$('downloadMenu').hidden=true;$('downloadBtn').setAttribute('aria-expanded','false');};

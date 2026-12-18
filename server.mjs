@@ -5,7 +5,7 @@ import {mkdirSync} from 'node:fs';
 import {dirname} from 'node:path';
 import {createStore} from './store.mjs';
 import {handleApi} from './api.mjs';
-const types={'/':'text/html; charset=utf-8','/app.js':'text/javascript; charset=utf-8','/editor.js':'text/javascript; charset=utf-8','/style.css':'text/css; charset=utf-8'};
+const types={'/':'text/html; charset=utf-8','/app.js':'text/javascript; charset=utf-8','/export.js':'text/javascript; charset=utf-8','/editor.js':'text/javascript; charset=utf-8','/style.css':'text/css; charset=utf-8'};
 const security={'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'};
 export function createApp(store){
  return createServer(async(req,res)=>{
