@@ -1,0 +1,37 @@
+name: Folio verification
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm test
+      - run: |
+          for file in *.mjs public/*.js scripts/*.cjs; do node --check "$file"; done
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          DB_PATH=:memory: PORT=3210 node server.mjs > folio-server.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          for i in {1..30}; do curl -fsS http://127.0.0.1:3210/api/health && break; sleep 1; done
+          FOLIO_URL=http://127.0.0.1:3210 node scripts/e2e.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: folio-server-logs
+          path: folio-server.log
