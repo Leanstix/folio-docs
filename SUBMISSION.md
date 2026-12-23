@@ -2,7 +2,7 @@
 
 Candidate: Aleshinloye Olamilekan Oluwatosin
 
-Source: https://github.com/Leanstix/folio-docs (private; source archive supplied to reviewers separately).
+Source (public): https://github.com/Leanstix/folio-docs
 
 Live demo: https://folio-docs.leanstixx.workers.dev
 
